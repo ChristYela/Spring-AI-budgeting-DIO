@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: budgeting-db
+    environment:
+      POSTGRES_DB: budgeting
+      POSTGRES_USER: budgeting_user
+      POSTGRES_PASSWORD: budgeting_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U budgeting_user -d budgeting"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: budgeting-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/budgeting
+      SPRING_DATASOURCE_USERNAME: budgeting_user
+      SPRING_DATASOURCE_PASSWORD: budgeting_pass
+      SPRING_AI_OPENAI_API_KEY: ${OPENAI_API_KEY}
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:
